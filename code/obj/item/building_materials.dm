@@ -776,6 +776,54 @@ MATERIAL
 			logTheThing(LOG_STATION, user, "builds a grille (<b>Material:</b> [A.material?.getID() || "*UNKNOWN*"]) at [log_loc(user)].")
 			A.add_fingerprint(user)
 
+/obj/organ_on_spike
+	// TODO: make name and desc dynamicaly change with the type of organ
+	name = "body part on a spike"
+	desc = "A human body part impaled on a spike."
+	icon = 'icons/obj/metal.dmi'
+	icon_state = "head_spike"
+	anchored = UNANCHORED
+	density = 1
+	custom_suicide = TRUE
+
+	var/organ_offset = 0 // so the ones at the botton don't teleport upwards when an organ is removed
+	var/const/max_organs = 3
+	var/list/organs = list()
+
+	New()
+		..()
+		SPAWN(0) // wait for the organ to be added
+			update()
+
+	attack_hand(mob/user)
+		if(length(organs) > 0)
+			var/obj/item/organ/organ = organs[length(organs)]
+
+			user.visible_message(SPAN_ALERT("<B>[user.name] pulls [organ.name] off of the spike!</B>"))
+			organ.set_loc(user.loc)
+			organ.Attackhand(user)
+			organ.add_fingerprint(user)
+			organ.pixel_x = rand(-8,8)
+			organ.pixel_y = rand(-8,8)
+			organs -= organ
+			if (organ in src.vis_contents)
+				vis_contents -= organ
+				organ.vis_flags &= ~VIS_INHERIT_ID
+
+			if(length(organs) == 0)
+				organ_offset = 0
+			else
+				organ_offset++
+
+			src.update()
+		else
+			..(user)
+
+	attackby(obj/item/W, mob/user)
+	suicide(var/mob/living/carbon/human/user as mob)
+	proc/update()
+	proc/has_space()
+
 /obj/head_on_spike
 	name = "head on a spike"
 	desc = "A human head impaled on a spike, dim-eyed, grinning faintly, blood blackening between the teeth."
